@@ -105,3 +105,9 @@ create policy "crear registros" on public.registros
 drop policy if exists "editar registros" on public.registros;
 create policy "editar registros" on public.registros
   for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- 5) Permisos para usuarios con sesión iniciada (la seguridad por fila sigue aplicando)
+grant usage on schema public to authenticated;
+grant select, insert, update on public.registros, public.negocios, public.perfiles to authenticated;
+grant select, insert, update, delete on public.miembros to authenticated;
+grant execute on function public.es_dueno(uuid), public.es_miembro(uuid) to authenticated;
