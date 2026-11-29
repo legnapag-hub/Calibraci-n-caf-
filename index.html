@@ -54,7 +54,7 @@ button.tfbtn{min-height:60px;font-size:1.2rem;margin-top:10px}
 <script>
 const $=(s,e=document)=>e.querySelector(s),N=x=>parseFloat(String(x??'').replace(',','.'))||0,f1=x=>String(Math.round(x*10)/10);
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(k=='log'&&window.onLogSave)try{onLogSave()}catch(e){}};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 let S=ld('cal',{}),LOG=ld('log',[]);
 S.h=Object.assign({barista:'',origen:'',molino:'Shardor'},S.h);S.h.fecha=new Date().toISOString().slice(0,10);
@@ -198,4 +198,5 @@ Object.keys(SEC).forEach(upd);tcApply();Object.keys(SEC).forEach(id=>{if($('#ph-
 show((t=>S.mode=='simple'&&['leche','sim'].includes(t)?'espresso':t)(ld('tab','home')));
 let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#ins').hidden=false});$('#ins').onclick=()=>dp&&dp.prompt();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script></body></html>
+</script>
+<script src="cloud.js"></script></body></html>

@@ -24,7 +24,17 @@ index.html (la app) · manifest.webmanifest · sw.js (modo sin internet) · icon
    desarrollador en cada tienda.
 
 5) DATOS
-   Se guardan en cada dispositivo (no se sincronizan entre ellos).
+   Se guardan primero en cada dispositivo (la app funciona sin internet).
+   Con sesión iniciada (Registro > Copia en la nube) se sincronizan entre
+   dispositivos mediante Supabase. Las fotos se quedan en el dispositivo.
+
+   CONFIGURAR LA NUBE (una sola vez)
+   a. Supabase > SQL Editor: pega y ejecuta supabase/schema.sql.
+   b. Supabase > Authentication > URL Configuration: en Site URL pon la
+      dirección pública de la app (ej. https://tu-sitio.netlify.app) y
+      agrégala también en Redirect URLs.
+   c. En cloud.js pega la anon key en SB_KEY (Project Settings > API).
+      La clave service_role NUNCA va en la app.
    Usa "Respaldar (JSON)" en Registro para copiar o mover tus datos, e
    "Importar respaldo" para restaurarlos. "Exportar CSV" abre en Excel.
 
