@@ -79,7 +79,7 @@
       LOG = [...byId.values()].sort((a, b) => a.c - b.c);
       quiet = true; sv('log', LOG); put(K.ids, LOG.map(e => e.id)); quiet = false;
       if (t0) put(K.last, t0);
-      msg = 'Sincronizado ' + new Date().toLocaleTimeString().slice(0, 5);
+      msg = 'Sincronizado ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       if (!document.querySelector('#p-log').hidden) rlog(); else card();
     } catch (e) {
       quiet = false; msg = 'No se pudo sincronizar: ' + (e.message || e); card();
