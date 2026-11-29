@@ -101,10 +101,10 @@ create policy "ver registros" on public.registros
   for select using (user_id = auth.uid() or (negocio_id is not null and public.es_dueno(negocio_id)));
 drop policy if exists "crear registros" on public.registros;
 create policy "crear registros" on public.registros
-  for insert with check (user_id = auth.uid() and (negocio_id is null or public.es_miembro(negocio_id) or public.es_dueno(negocio_id)));
+  for insert to authenticated with check (user_id = (select auth.uid()));
 drop policy if exists "editar registros" on public.registros;
 create policy "editar registros" on public.registros
-  for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 -- 5) Permisos para usuarios con sesión iniciada (la seguridad por fila sigue aplicando)
 grant usage on schema public to authenticated;
