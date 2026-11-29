@@ -4,7 +4,7 @@
 (() => {
   // ── Configuración ─────────────────────────────────────────────
   const SB_URL = 'https://ndvidhjzesnmkpkxdvlw.supabase.co';
-  const SB_KEY = ''; // Pega aquí la anon key (Project Settings > API). Nunca la service_role.
+  const SB_KEY = 'sb_publishable_x0tKxchc1jvgzzTknjgY3w_jcZ7FOR1'; // Clave pública (publishable). Nunca poner aquí la service_role.
   // ──────────────────────────────────────────────────────────────
 
   const K = { ids: 'cloud_ids', del: 'cloud_del', last: 'cloud_last' };
