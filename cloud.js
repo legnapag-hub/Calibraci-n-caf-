@@ -13,7 +13,8 @@
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :
     'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c == 'x' ? r : (r & 3 | 8)).toString(16) }));
 
-  let sb = null, user = null, busy = false, quiet = false, msg = '', timer = null;
+  let sb = null, user = null, busy = false, quiet = false, msg = '', timer = null, email = '', sent = false;
+  const nav = () => { const m = navigator.userAgent.match(/(HuaweiBrowser|SamsungBrowser|Chrome|Firefox|Version)\/([\d.]+)/); return m ? m[1] + ' ' + m[2].split('.')[0] : navigator.userAgent.slice(0, 60) };
 
   // Da id y fechas a las entradas que no las tienen y detecta las borradas
   function track() {
@@ -99,18 +100,31 @@
     if (!sb) { note(navigator.onLine ? 'Cargando…' : 'Sin conexión: tus datos siguen guardados en este dispositivo.'); return }
     if (!user) {
       note('Inicia sesión para guardar tu registro en la nube y verlo en todos tus dispositivos.');
-      const i = document.createElement('input'); i.type = 'email'; i.placeholder = 'tu@correo.com'; i.autocomplete = 'email'; i.style.width = '100%'; c.append(i);
-      btn('Enviarme enlace de acceso', async () => {
-        const em = i.value.trim(); if (!/^\S+@\S+\.\S+$/.test(em)) { toast('Escribe un correo válido'); return }
-        const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
-        msg = error ? 'Error: ' + error.message : 'Revisa tu correo y abre el enlace en este dispositivo.'; card();
-      }, true);
+      const i = document.createElement('input'); i.type = 'email'; i.placeholder = 'tu@correo.com'; i.autocomplete = 'email'; i.style.width = '100%'; i.value = email; c.append(i);
+      i.oninput = () => { email = i.value.trim() };
+      btn(sent ? 'Reenviar correo de acceso' : 'Enviarme correo de acceso', async () => {
+        email = i.value.trim(); if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Escribe un correo válido'); return }
+        msg = 'Enviando…'; card();
+        const { error } = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: location.origin + location.pathname } });
+        sent = !error;
+        msg = error ? 'Error: ' + error.message : 'Te enviamos un correo. Abre el enlace en este mismo navegador, o escribe aquí el código que trae.'; card();
+      }, !sent);
+      if (sent) {
+        const k = document.createElement('input'); k.inputMode = 'numeric'; k.autocomplete = 'one-time-code'; k.placeholder = 'Código del correo'; k.style.width = '100%'; k.style.marginTop = '8px'; c.append(k);
+        btn('Entrar con el código', async () => {
+          const t = k.value.replace(/\D/g, ''); if (t.length < 6) { toast('Escribe el código completo'); return }
+          msg = 'Verificando…'; card();
+          const { error } = await sb.auth.verifyOtp({ email: email, token: t, type: 'email' });
+          msg = error ? 'Código no válido o vencido: ' + error.message : ''; if (!error) sent = false; card();
+        }, true);
+      }
     } else {
       note('Sesión: ' + user.email);
       btn('Sincronizar ahora', sync, true);
       btn('Cerrar sesión', async () => { await sb.auth.signOut(); user = null; msg = 'Sesión cerrada. Tus datos siguen en este dispositivo.'; card() });
     }
     if (msg) note(msg);
+    if (/^(No se pudo|Error|Código)/.test(msg)) note('Navegador: ' + nav());
   }
 
   // Mostrar la tarjeta cada vez que se dibuja el Registro
@@ -124,13 +138,25 @@
   card();
 
   if (!SB_KEY) return;
-  import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm').then(({ createClient }) => {
-    sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
+  // Carga la librería como script clásico (compatible con navegadores antiguos)
+  const SRC = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
+               'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'];
+  function load(n) {
+    if (n >= SRC.length) { msg = 'No se pudo cargar la nube. Revisa la conexión y vuelve a abrir la app.'; card(); return }
+    const t = document.createElement('script'); t.src = SRC[n]; t.async = true;
+    t.onload = start; t.onerror = () => load(n + 1); document.head.appendChild(t);
+  }
+  function start() {
+    try {
+      sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
+    } catch (e) { msg = 'No se pudo iniciar la nube: ' + (e.message || e); card(); return }
     sb.auth.onAuthStateChange((ev, s) => {
       const was = user && user.id; user = s ? s.user : null;
-      if (user && user.id !== was) { if (was) put(K.last, null); msg = ''; sync() }
+      if (user && user.id !== was) { if (was) put(K.last, null); msg = ''; sent = false; sync() }
       card();
     });
-    sb.auth.getSession().then(({ data }) => { user = data.session ? data.session.user : null; card(); if (user) sync() });
-  }).catch(() => { msg = 'No se pudo cargar la nube (¿sin conexión?).'; card() });
+    sb.auth.getSession().then(({ data }) => { user = data.session ? data.session.user : null; card(); if (user) sync() })
+      .catch(e => { msg = 'Error de sesión: ' + (e.message || e); card() });
+  }
+  load(0);
 })();
